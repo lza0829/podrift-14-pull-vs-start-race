@@ -12,12 +12,12 @@ def seed_if_empty() -> None:
         return
     ts = now_iso()
     conn.execute(
-        "INSERT INTO images(name, tag, pull_state, layers_done, layers_total, ready_at) VALUES (?,?,?,?,?,?)",
-        ("app/core", "1.4.2", "已就绪", 4, 4, ts),
+        "INSERT INTO images(name, tag, pull_state, layers_done, layers_total, ready_at, ready_seq) VALUES (?,?,?,?,?,?,?)",
+        ("app/core", "1.4.2", "已就绪", 4, 4, ts, 1),
     )
     conn.execute(
-        "INSERT INTO images(name, tag, pull_state, layers_done, layers_total, ready_at) VALUES (?,?,?,?,?,?)",
-        ("app/worker", "0.9.1", "拉取中", 2, 4, None),
+        "INSERT INTO images(name, tag, pull_state, layers_done, layers_total, ready_at, ready_seq) VALUES (?,?,?,?,?,?,?)",
+        ("app/worker", "0.9.1", "拉取中", 2, 4, None, None),
     )
     conn.execute(
         "INSERT INTO pods(name, image_id, run_state, sidecar, cpu_quota, mem_quota_mb) VALUES (?,?,?,?,?,?)",

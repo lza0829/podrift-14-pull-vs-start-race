@@ -1,7 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter
 from pydantic import BaseModel
-from app.db import db
+from app.db import db, db_write
 from app.services.common import rows
 
 router = APIRouter(tags=["舱规"])
@@ -20,7 +20,7 @@ def list_settings():
 
 @router.post("/舱规")
 def set_setting(body: SettingIn):
-    with db() as conn:
+    with db_write() as conn:
         conn.execute(
             "INSERT INTO settings(key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
             (body.key, body.value),

@@ -4,15 +4,33 @@ import { api } from "../api";
 export default function Orders() {
   const [pods, setPods] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [msg, setMsg] = useState("");
   const load = () => Promise.all([api.pods(), api.orders()]).then(([p, o]) => { setPods(p); setOrders(o); });
   useEffect(() => { load(); }, []);
-  const act = (podId, action) => api.createOrder({ pod_id: podId, action }).then(load);
+
+  const act = (podId, action) =>
+    api.createOrder({ pod_id: podId, action }).then((r) => {
+      setMsg(
+        r["错误"]
+          ? `舱体 ${podId}：${r["错误"]}`
+          : `舱体 ${podId} ${action} → ${r.status}${r.gate_state ? `（顺序栅 ${r.gate_state}）` : ""} ${r.note || ""}`
+      );
+      load();
+    });
+
+  const rollback = (id) =>
+    api.rollbackOrder(id).then((r) => { setMsg(r["错误"] ? r["错误"] : `单 ${id} 已回滚：${r.note}`); load(); });
+
   return (
     <>
       <div className="hero">
         <h1>启停单</h1>
-        <p>对选定舱体开启动或停止。镜像未就绪或配额不足时整笔失败。</p>
+        <p>
+          镜像未落库时启动进顺序栅挂起（回执为「启动中」），不代表已启动；落库后同笔消化。
+          挂起单可人工回滚退回争用前快照。
+        </p>
       </div>
+      {msg && <div className="panel"><code>{msg}</code></div>}
       <div className="panel">
         <div className="row-actions">
           {pods.map((p) => (
@@ -27,7 +45,7 @@ export default function Orders() {
       <div className="panel">
         <table>
           <thead>
-            <tr><th>ID</th><th>舱</th><th>动作</th><th>状态</th><th>说明</th><th>时间</th></tr>
+            <tr><th>ID</th><th>舱</th><th>动作</th><th>状态</th><th>顺序栅</th><th>落库戳</th><th>说明</th><th>截止</th><th></th></tr>
           </thead>
           <tbody>
             {orders.map((o) => (
@@ -36,8 +54,15 @@ export default function Orders() {
                 <td>{o.pod_id}</td>
                 <td>{o.action}</td>
                 <td><span className={`tag ${o.status === "已完成" ? "ok" : o.status === "失败" ? "bad" : "warn"}`}>{o.status}</span></td>
+                <td>{o.gate_state || "—"}</td>
+                <td>{o.ready_seq ?? "—"}</td>
                 <td>{o.note}</td>
-                <td>{o.created_at}</td>
+                <td>{o.deadline_at || "—"}</td>
+                <td>
+                  {o.status === "启动中" && o.gate_state === "等待落库" && (
+                    <button className="btn" onClick={() => rollback(o.id)}>回滚</button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

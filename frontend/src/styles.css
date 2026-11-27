@@ -174,3 +174,7 @@ th { color: var(--muted); font-weight: 600; font-size: 0.75rem; letter-spacing: 
   .rail { border-right: none; border-bottom: 1px solid var(--line); }
   .stat-strip { grid-template-columns: 1fr; }
 }
+
+/* 对读屏 / 启停单：旁注与二级标题 */
+.muted { color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
+.panel h2 { font-size: 1rem; font-weight: 700; letter-spacing: 0.08em; color: var(--yellow); margin: 0 0 0.6rem; }
